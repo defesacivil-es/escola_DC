@@ -1,132 +1,156 @@
 <!DOCTYPE html>
+
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>Cursos — Setor de Capacitação | CEPDEC/ES</title>
-
-<!-- Define o Favicon -->
-<link rel="icon" href="img/Escola_DC.png" type="image/png">
-
-
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=Sora:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+<link rel="icon" href="img/logo_cepdec.png" type="image/png">
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-<div id="uploadScreen">
-  <div class="hero-shell">
-    <div class="hero-top">
-      <div class="hero-copy">
-        <span class="hero-kicker">Cursos · Setor de Capacitação</span>
-        <h1>CAPACITAÇÃO DE PÚBLICO EXTERNO</h1>
-        <p>Dashboard executivo integrado à base pública de cursos da CEPDEC/ES.</p>
-        <div class="brand-row">
-          <div class="brand-chip"><img src="img/CEPDEC.png" alt="Símbolo da CEPDEC ES"><span>CEPDEC/ES</span></div>
-          <div class="brand-chip"><img src="img/Escola_DC.png" alt="Símbolo da Escola de Defesa Civil"><span>Escola de Defesa Civil</span></div>
-        </div>
+<div id="uploadScreen"><div class="preparar"><img class="setup-watermark" src="img/CEPDEC.png" alt="" aria-hidden="true"><span class="hero-kicker">CEPDEC-ES · Cursos de capacitação</span><h1>Carregando painel</h1><p>Os dados são lidos automaticamente da planilha publicada no Google Drive. O mapa do Espírito Santo já está integrado.</p><div class="etapas"><section><h2>Fonte de dados</h2><p id="excelStatus" role="status">Conectando à planilha do Google Drive…</p><p class="note source-note">Link publicado (CSV). Atualizações na planilha refletem automaticamente ao recarregar o painel.</p></section></div><p class="ok" id="embeddedMapStatus" role="status">Mapa do Espírito Santo integrado · 78 municípios · sem carregamento adicional</p><div class="setup-actions">
+<button class="btn" disabled="" id="abrir">Abrir Painel</button>
+<button class="btn" id="retryLoadBtn" type="button">Tentar novamente</button>
+</div>
+<p id="setupStatus" role="status">Aguardando carregamento dos dados e do mapa…</p><p class="note">Este painel lê os dados <strong>diretamente da planilha do Google Drive</strong> toda vez que é aberto (dados sempre atualizados). Funciona com duplo-clique. Nenhum dado sensível (nome/CPF) é utilizado.</p></div></div>
+<div id="dashboard">
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <img class="brand-logo" src="img/CEPDEC.png" alt="CEPDEC Espírito Santo">
+      <div class="brand-title">
+        <p>Defesa Civil do Espírito Santo</p>
+        <h1>Cursos — Setor de Capacitação</h1>
       </div>
-      <div class="hero-side">
-        <div class="status-card" id="statusCard" role="status" aria-live="polite">
-          <div class="spinner" aria-hidden="true"></div>
-          <h2 id="statusTitle">Carregando dados</h2>
-          <p id="statusMessage">Consultando a planilha publicada no Google Sheets…</p>
-          <button class="btn" id="retryBtn" type="button" hidden>Tentar novamente</button>
-        </div>
-      </div>
+    </div>
+    <div class="sheet-status" id="fileBadge" role="status">
+      <strong>Dados da planilha pública</strong>
+      <span id="sheetUpdated">Aguardando planilha…</span>
     </div>
   </div>
+</header>
+<div class="workspace-layout">
+<main class="main">
+<header class="workspace-header">
+<div class="workspace-heading">
+  <h2>Painel de Capacitação</h2>
+  <h3 id="workspaceTitle" tabindex="-1">Visão geral</h3>
+  <p id="workspaceSubtitle">Indicadores de capacitação</p>
 </div>
+<div class="top-actions">
+  <button class="btn" id="btnPresentation" type="button" title="Esconde filtros e foca nos indicadores principais">Modo apresentação</button>
+  <button class="btn" id="changeFileBtn" type="button">Recarregar dados</button>
+</div>
+</header>
+<section class="filter-shell">
+<div class="filter-grid dropdown-grid" id="filterGrid"></div>
+<div aria-live="polite" class="activefilters" id="activeFilters"></div><button class="btn" id="resetFilters" type="button">Restaurar filtros</button></section>
+<section class="kpis" id="kpiSection">
+<article class="kpi b1"><h3>Registros de Inscrição</h3><div class="num" id="kpiParticipantes">0</div></article>
+<article class="kpi b2"><h3>Alunos Certificados</h3><div class="num" id="kpiCertificado">0</div></article>
+<article class="kpi b-taxa" title="Certificados ÷ Registros de Inscrição × 100"><h3>Taxa de certificação</h3><div class="num" id="kpiTaxa">0%</div></article>
+<article class="kpi b3"><h3>Alunos declarados</h3><div class="num" id="kpiDeclarado">0</div></article>
+<article class="kpi b6"><h3>Alunos Desistentes</h3><div class="num" id="kpiAusentes">0</div></article>
+<article class="kpi b4" title="Combinações distintas de curso + ano"><h3>Cursos ofertados</h3><div class="num" id="kpiCursos">0</div></article>
+<article class="kpi b5"><h3>Estados participantes</h3><div class="num" id="kpiEstados">0</div></article>
+<article class="kpi b3"><h3>Municípios participantes</h3><div class="num" id="kpiMunicipios">0</div></article>
+</section><section class="card section" id="territorio"><div class="card-head"><h2>Consulta territorial · Espírito Santo</h2></div><div class="mapgrid"><div><div class="maptools"><button class="btn" id="zoomIn">Ampliar +</button><button class="btn" id="zoomOut">Reduzir −</button><button class="btn" id="centrar">Centralizar</button><label class="metric-label">Colorir mapa por <select id="mapMetric"><option value="inscricoes">Registros de Inscrição</option><option value="certificados">Alunos Certificados</option><option value="ausentes">Alunos Desistentes</option><option value="certificadosDeclarados">Alunos Certificados e Declarados</option><option value="taxa">Taxa de certificação</option></select></label></div><div class="mapstage"><svg aria-label="Municípios do Espírito Santo" id="geoSvg" role="img"></svg></div></div><aside><h3>Participações por município</h3><div id="geoLegend"></div><p id="mapInfo" role="status"></p><p class="note"></p></aside></div></section><section class="card section" id="coverageSection"><div class="card-head"><h2>Cobertura territorial</h2></div><div class="coveragekpis"><div><span>Municípios com registros</span><strong id="covWith">0</strong></div><div><span>Municípios sem registros</span><strong id="covWithout">0</strong></div><div><span>Cobertura territorial</span><strong id="covPercent">0%</strong></div><div><span>Municípios na camada</span><strong id="covTotal">0</strong></div></div><details id="uncoveredDetails"><summary id="uncoveredTitle">Listar municípios sem registros</summary><p class="note">Clique em um município para localizá-lo e destacá-lo no mapa. Os filtros não serão alterados.</p><div class="uncovered" id="uncoveredList"></div></details><details><summary>Cobertura por curso</summary><div class="scrolltable"><table class="datatable"><thead><tr><th>Curso</th><th>Municípios com registros</th><th>Cobertura</th></tr></thead><tbody id="courseCoverage"></tbody></table></div></details></section>
+<section class="card section" id="mapMirrorSection">
+<div class="card-head"><div><h2 id="mapMirrorTitle">Ranking territorial — Registros de Inscrição</h2></div></div>
+<p class="note" id="mapMirrorNote">Este gráfico acompanha a opção “Colorir mapa por”. Altere o seletor do mapa para atualizar automaticamente.</p>
+<canvas id="chartMapMirror" height="360"></canvas>
+</section>
 
-<div id="dashboard">
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="header-emblem header-emblem-left">
-        <a href="https://defesacivil.es.gov.br/" target="_blank" rel="noopener noreferrer"><img src="img/CEPDEC.png" alt="Distintivo da CEPDEC"></a>
-      </div>
-      <div class="header-center">
-        <div class="brand">
-          <h1>Cursos — Setor de Capacitação</h1>
-          <p>Dashboard executivo · CAPACITAÇÃO DE PÚBLICO EXTERNO</p>
-        </div>
-        <div class="top-actions">
-          <div class="pill data-source is-updating" id="fileBadge">Atualizando dados…</div>
-          <button class="btn" id="refreshBtn" type="button">Atualizar agora</button>
-        </div>
-      </div>
-      <div class="header-emblem header-emblem-right">
-        <a href="https://escola.defesacivil.es.gov.br/" target="_blank" rel="noopener noreferrer"><img src="img/Escola_DC.png" alt="Distintivo da Escola de Defesa Civil"></a>
-      </div>
+<section class="section course-chart-block" id="topCertSection">
+<article class="card course-chart-card">
+<div class="card-head"><div><h2>10 cursos — maior taxa de certificação</h2></div></div>
+<p class="note course-chart-note" hidden></p>
+<div class="course-chart-canvas-wrap">
+<canvas id="chartTopCert" height="340"></canvas>
+</div>
+<div class="course-chart-footer" aria-hidden="true"></div>
+</article>
+</section>
+<section class="section course-chart-block" id="topAusSection">
+<article class="card course-chart-card">
+<div class="card-head"><div><h2>10 cursos — maior desistência</h2></div></div>
+<p class="note course-chart-note" hidden></p>
+<div class="course-chart-canvas-wrap">
+<canvas id="chartTopAus" height="340"></canvas>
+</div>
+<div class="course-chart-footer" aria-hidden="true"></div>
+</article>
+</section>
+<section class="section course-chart-block" id="cursoSitSection">
+<article class="card course-chart-card">
+<div class="card-head"><div><h2>Situação das inscrições por curso</h2></div></div>
+
+<div class="course-chart-canvas-wrap">
+<canvas id="chartCurso" height="340"></canvas>
+</div>
+<div class="course-chart-footer" id="cursoPager">
+  <button type="button" class="btn" id="cursoPrev">← Anterior</button>
+  <span id="cursoPageInfo">—</span>
+  <button type="button" class="btn" id="cursoNext">Próximo →</button>
+</div>
+</article>
+</section>
+
+<section class="grid-2 section">
+<article class="card pie">
+<div class="card-head"><div><h2>Inscritos × gênero</h2></div></div>
+<div class="pie-wrap"><canvas id="chartSexoPizza"></canvas></div>
+<div class="legend-cards">
+<div class="legend-card masc-card" id="legendMasc"><strong>Masculino</strong><span id="sexoMasc">0</span></div>
+<div class="legend-card fem-card" id="legendFem"><strong>Feminino</strong><span id="sexoFem">0</span></div>
+<div class="legend-card nd-card" id="legendNd"><strong>Pref. não dizer</strong><span id="sexoNd">0</span></div>
+</div>
+</article>
+<article class="card medium">
+<div class="card-head"><div><h2>Participação feminina nos cursos — comparativo anual</h2></div></div>
+<canvas id="chartFemininoAno"></canvas><div id="femaleExecutiveInsights" class="female-insights" aria-live="polite"></div>
+</article>
+</section>
+<section class="grid-2 section">
+<article class="card pie">
+<div class="card-head"><div><h2>Integrantes da Defesa Civil do ES</h2></div></div>
+<div class="pie-wrap"><canvas id="chartDefesaPizza"></canvas></div>
+</article>
+<article class="card medium">
+<div class="card-head"><div><h2>Integrantes da Defesa Civil do ES — por ano</h2></div></div>
+<canvas id="chartDefesaBar"></canvas>
+</article>
+</section>
+<section class="section">
+<article class="card large">
+<div class="card-head"><div><h2>Estado participante × alunos</h2></div></div>
+<canvas id="chartEstadoAluno"></canvas>
+</article>
+
+</section>
+</main>
+</div>
+<footer class="dashboard-footer">
+  <div class="dashboard-footer-inner">
+    <div>
+      <strong>Capacitação de público externo</strong>
+      <p>Espírito Santo</p>
     </div>
-  </header>
-
-  <main class="main">
-    <section class="filter-shell">
-      <div class="filter-grid dropdown-grid" id="filterGrid"></div>
-    </section>
-
-    <section class="kpis">
-      <article class="kpi b1"><h3>Alunos participantes</h3><div class="num" id="kpiParticipantes">0</div></article>
-      <article class="kpi b2"><h3>Alunos Certificados</h3><div class="num" id="kpiCertificado">0</div></article>
-      <article class="kpi b3"><h3>Alunos declarados</h3><div class="num" id="kpiDeclarado">0</div></article>
-      <article class="kpi b4"><h3>Cursos ofertados</h3><div class="num" id="kpiCursos">0</div></article>
-      <article class="kpi b5"><h3>Estados participantes</h3><div class="num" id="kpiEstados">0</div></article>
-      <article class="kpi b6"><h3>Municípios participantes</h3><div class="num" id="kpiMunicipios">0</div></article>
-    </section>
-
-    <section class="grid-2 section">
-      <article class="card pie">
-        <div class="card-head"><div><h2>Inscritos × Gênero</h2></div></div>
-        <div class="pie-wrap"><canvas id="chartSexoPizza"></canvas></div>
-        <div class="legend-cards">
-          <div class="legend-card masc-card" id="legendMasc"><strong>Masculino</strong><span id="sexoMasc">0</span></div>
-          <div class="legend-card fem-card" id="legendFem"><strong>Feminino</strong><span id="sexoFem">0</span></div>
-          <div class="legend-card nd-card" id="legendNd"><strong>Pref. não dizer</strong><span id="sexoNd">0</span></div>
-        </div>
-      </article>
-      <article class="card medium">
-        <div class="card-head"><div><h2>Participação feminina nos cursos — comparativo anual</h2></div></div>
-        <canvas id="chartFemininoAno"></canvas>
-      </article>
-    </section>
-
-    <section class="section">
-      <article class="card large">
-        <div class="card-head"><div><h2>Alunos inscritos por município</h2></div></div>
-        <canvas id="chartMunicipio"></canvas>
-      </article>
-    </section>
-
-    <section class="section">
-      <article class="card large">
-        <div class="card-head"><div><h2>Alunos inscritos por curso</h2></div></div>
-        <canvas id="chartCurso"></canvas>
-      </article>
-    </section>
-
-    <section class="grid-2 section">
-      <article class="card pie">
-        <div class="card-head"><div><h2>Integrantes da Defesa Civil do ES</h2></div></div>
-        <div class="pie-wrap"><canvas id="chartDefesaPizza"></canvas></div>
-      </article>
-      <article class="card medium">
-        <div class="card-head"><div><h2>Integrantes da Defesa Civil do ES — por ano</h2></div></div>
-        <canvas id="chartDefesaBar"></canvas>
-      </article>
-    </section>
-
-    <section class="section">
-      <article class="card large">
-        <div class="card-head"><div><h2>Estado participante × alunos</h2></div></div>
-        <canvas id="chartEstadoAluno"></canvas>
-      </article>
-      <div class="note">No indicador "Alunos participantes", cada linha filtrada é contada como participação, sem deduplicação por nome ou CPF, para respeitar casos em que o mesmo aluno cursa mais de uma capacitação no mesmo ano.</div>
-    </section>
-  </main>
+    <div>
+      <strong>Fonte dos dados</strong>
+      <p>Planilha pública do Google Sheets</p>
+    </div>
+  </div>
+</footer>
 </div>
+<aside hidden="" id="municipalPanel"><button class="btn" id="fecharMunicipio">Fechar consulta</button><div id="municipalBody"></div></aside>
 
-<script src="js/app.js" defer></script>
-</body>
-</html>
+<script src="js/app.js"></script>
+</body></html>
